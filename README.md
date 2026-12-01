@@ -16,6 +16,7 @@ A Roslyn analyzer enforcing coding standards for Dataverse/.NET projects.
 | CT0008 | AddFilteredAttributes not allowed on Create | Usage | Error |
 | CT0009 | PreImage not allowed on Create | Usage | Error |
 | CT0010 | PostImage not allowed on Delete | Usage | Error |
+| CT0014 | Use GetColumnName for QueryExpression columns | Usage | Warning |
 
 ## Style Rules
 
@@ -120,6 +121,23 @@ RegisterPluginStep<Account>(EventOperation.Delete)
     .AddImage(ImageType.PostImage);
 ```
 
+### CT0014: QueryExpression Column Names
+
+Use the non-generic `GetColumnName` method generated on each early-bound entity by the XrmContext `rewrite` branch. Pass a property selector instead of hard-coding the Dataverse attribute name. The rule checks compile-time strings in `ColumnSet` constructors and add methods, filter conditions, sort expressions, and link attributes. Entity names, aliases, and condition values are not checked.
+
+```csharp
+// Allowed (Account is an XrmContext-generated entity)
+var query = new QueryExpression(Account.EntityLogicalName)
+{
+    ColumnSet = new ColumnSet(Account.GetColumnName(account => account.Name)),
+};
+query.Criteria.AddCondition(Account.GetColumnName(account => account.Name), ConditionOperator.Equal, "Acme");
+
+// Not allowed - triggers CT0014 on each "name"
+query.ColumnSet = new ColumnSet("name");
+query.Criteria.AddCondition("name", ConditionOperator.Equal, "Acme");
+```
+
 ## Documentation Rules
 
 ### CT0006: Plugin Documentation
@@ -138,6 +156,8 @@ public class UpdateAccountPlugin : IPlugin { }
 ## Usage
 
 ### Building
+
+Use the .NET 10 SDK to build and run tests. The analyzer assembly still targets .NET Standard 2.0 for Roslyn host compatibility.
 
 ```bash
 dotnet build src\DataverseAnalyzer\DataverseAnalyzer.csproj --configuration Release
