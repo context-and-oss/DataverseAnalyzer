@@ -172,3 +172,13 @@ Reference the analyzer in your project:
   <Analyzer Include="path\to\DataverseAnalyzer.dll" />
 </ItemGroup>
 ```
+
+## Publishing to NuGet.org
+
+The deploy workflow uses NuGet.org Trusted Publishing. It exchanges a GitHub Actions OIDC token for a short-lived NuGet API key instead of using a stored API key.
+
+Before publishing:
+
+1. In GitHub, create a `release` Actions environment and add a `NUGET_USER` secret there. Set it to the NuGet.org profile username of the person who creates the Trusted Publishing policy (not their email address or the organization name).
+2. In NuGet.org, create a Trusted Publishing policy under the owner of `DataverseAnalyzer`. Enter this repository's owner and name, `deploy.yml` as the workflow file, and `release` as the environment. Scope the policy to `DataverseAnalyzer` and allow publishing new versions (or publishing a new package if it does not exist yet).
+3. Push a version tag (for example, `v1.2.3`) or publish a GitHub release for one. After the first successful OIDC publish, revoke the old API key and remove the `NUGET_API_KEY` GitHub secret if nothing else uses it.
